@@ -1,4 +1,4 @@
 - insert:
     - id: beauticode-bridge
-      name: beauticode-dsh
+      name: dsh-beauticode
       inject: [webServer]
