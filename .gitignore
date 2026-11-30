@@ -10,3 +10,4 @@ dist/
 *.token
 dsh-bridge.token
 .credentials*.yaml
+themes/internal-beyond/
