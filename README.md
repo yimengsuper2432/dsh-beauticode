@@ -30,7 +30,7 @@ npx @deepseek-ai/dsh web
 
 ## Desktop
 
-Close the Desktop app completely, then install \`dsh-beauticode\` from the plugin page. After reopening Desktop, use **Settings → Background**.
+Close the Desktop app completely, then install `dsh-beauticode` from the plugin page. After reopening Desktop, use **Settings → Background**.
 
 ## Notes
 
