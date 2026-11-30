@@ -1,0 +1,61 @@
+{
+  "name": "dsh-beauticode",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness 背景插件：图片/视频壁纸，深色与浅色模式各用一张，支持磨砂、阴影与全屏。",
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "dsh-beauticode": "bin/beauticode-dsh"
+  },
+  "exports": {
+    ".": {
+      "import": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "browser-injection.mjs",
+    "transport.js",
+    "client.js",
+    "readability.js",
+    "console.js",
+    "gallery.js",
+    "gallery-host.mjs",
+    "skin-center.json",
+    "atmosphere.js",
+    "presets.mjs",
+    "agent.mjs",
+    "control-client.mjs",
+    "host-apply.mjs",
+    "ui-host.mjs",
+    "cli.js",
+    "bin/beauticode-dsh",
+    "cordis.patch.yml",
+    "vendor",
+    "themes"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek",
+    "deepseek-harness",
+    "background",
+    "wallpaper"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yimengsuper2432/dsh-beauticode.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}
