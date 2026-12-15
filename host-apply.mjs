@@ -29,6 +29,11 @@ function sessionKey(dataRoot) {
   return path.resolve(dataRoot);
 }
 
+function resolveOptionBaseUrl(options) {
+  const value = typeof options?.baseUrl === "function" ? options.baseUrl() : options?.baseUrl;
+  return typeof value === "string" && value ? value : "http://127.0.0.1:3080";
+}
+
 export async function loadAdapter() {
   const errors = [];
   for (const specifier of [
@@ -72,13 +77,17 @@ function sleep(ms) {
 
 export async function ensureInProcessSession(options) {
   const dataRoot = path.resolve(options.dataRoot);
-  const baseUrl = options.baseUrl || "http://127.0.0.1:3080";
+  const baseUrl = resolveOptionBaseUrl(options);
   const key = sessionKey(dataRoot);
   const current = sessions.get(key);
   if (current?.session && !current.session.isOpen) {
     sessions.delete(key);
-  } else if (current?.session?.isOpen) {
+  } else if (current?.session?.isOpen && current.baseUrl === baseUrl) {
     return current.session;
+  } else if (current?.session?.isOpen) {
+    // Base URL changed (for example the DSH webserver bound its real port
+    // after the session was first created); rebuild against the new origin.
+    await stopInProcessSession(dataRoot);
   } else if (current?.promise) {
     return current.promise;
   }
@@ -107,7 +116,7 @@ export async function ensureInProcessSession(options) {
     return session;
   })();
 
-  sessions.set(key, { session: null, promise });
+  sessions.set(key, { session: null, promise, baseUrl });
   try {
     return await promise;
   } catch (error) {

@@ -220,8 +220,9 @@ export function apply(ctx, config = {}) {
   let current = null;
   const modes = { fish: false, muted: true, tone: "auto" };
   const dataRoot = path.dirname(tokenFile);
-  const baseUrl = resolvePluginBaseUrl(ctx);
-  registerAgentSurfaces(ctx, { dataRoot, baseUrl });
+  // The webserver port is only known after listen(); resolve it lazily so
+  // actions started later (or after the port changes) hit the real bridge.
+  registerAgentSurfaces(ctx, { dataRoot, baseUrl: () => resolvePluginBaseUrl(ctx) });
   const ui = createBeauticodeUi({
     dataRoot,
     getBaseUrl: () => resolvePluginBaseUrl(ctx),
@@ -265,6 +266,7 @@ export function apply(ctx, config = {}) {
       ctx.webServer.register({
         kind: "exact",
         path: "/__beauticode/version",
+        auth: "anonymous",
         handler: async (req, res) => {
           if (req.method !== "GET" && req.method !== "HEAD") {
             res.writeHead(405).end();
@@ -504,6 +506,7 @@ export function apply(ctx, config = {}) {
       ctx.webServer.register({
         kind: "exact",
         path: "/__beauticode/apply",
+        auth: "anonymous",
         handler: async (req, res) => {
           if (req.method !== "POST") {
             res.writeHead(405).end();
@@ -539,6 +542,7 @@ export function apply(ctx, config = {}) {
       ctx.webServer.register({
         kind: "exact",
         path: "/__beauticode/mode",
+        auth: "anonymous",
         handler: async (req, res) => {
           if (req.method !== "POST") {
             res.writeHead(405).end();
@@ -571,6 +575,7 @@ export function apply(ctx, config = {}) {
       ctx.webServer.register({
         kind: "exact",
         path: "/__beauticode/status",
+        auth: "anonymous",
         handler: async (req, res) => {
           if (req.method !== "GET") {
             res.writeHead(405).end();

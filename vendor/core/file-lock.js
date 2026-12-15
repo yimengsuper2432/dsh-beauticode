@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { execFile } from "node:child_process";
+const START_TIME_TOLERANCE_MS = 30_000;
 function isPidAlive(pid) {
     if (!Number.isInteger(pid) || pid <= 0)
         return false;
@@ -11,6 +13,44 @@ function isPidAlive(pid) {
     catch {
         return false;
     }
+}
+function processStartTimeMs(pid) {
+    return new Promise((resolve) => {
+        if (process.platform === "win32") {
+            const script = `(Get-Process -Id ${pid}).StartTime.ToUniversalTime().ToString('o')`;
+            execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { timeout: 3_000, windowsHide: true }, (error, stdout) => {
+                if (error) return resolve(null);
+                const value = Date.parse(String(stdout).trim());
+                resolve(Number.isFinite(value) ? value : null);
+            });
+            return;
+        }
+        execFile("ps", ["-o", "lstart=", "-p", String(pid)], { timeout: 3_000 }, (error, stdout) => {
+            if (error) return resolve(null);
+            const value = Date.parse(String(stdout).trim());
+            resolve(Number.isFinite(value) ? value : null);
+        });
+    });
+}
+async function isLockOwnerAlive(pid, owner) {
+    if (!isPidAlive(pid)) return false;
+    const recordedIso = typeof owner?.startedAt === "string" ? owner.startedAt : null;
+    if (!recordedIso) return true;
+    const recordedMs = Date.parse(recordedIso);
+    if (!Number.isFinite(recordedMs)) return true;
+    let actualMs = null;
+    try {
+        actualMs = await processStartTimeMs(pid);
+    }
+    catch {
+        actualMs = null;
+    }
+    if (actualMs == null) return true;
+    // The owner process must already have existed when the lock was acquired.
+    // A PID that now belongs to a process started after the lock was written is
+    // a recycled PID (e.g. an unrelated program launched after a crash), so the
+    // lock is stale and may be quarantined.
+    return actualMs <= recordedMs + START_TIME_TOLERANCE_MS;
 }
 function parseOwner(raw) {
     try {
@@ -126,7 +166,7 @@ export async function acquireFileLock(filePath, opts = {}) {
         }
         const existing = parseOwner(raw);
         const existingPid = parseOwnerPid(raw);
-        if (existingPid != null && isPidAlive(existingPid)) {
+        if (existingPid != null && (await isLockOwnerAlive(existingPid, existing))) {
             throw new Error(`Another ${opts.purpose ?? "operation"} is running (pid ${existingPid}).`);
         }
         if (!existing && age <= staleMs) {
